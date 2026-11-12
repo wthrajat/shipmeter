@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+/*
+  Manifest palette: cool slate paper, navy ink, and two validated data hues
+  (signal orange for merged, cobalt for opened; dataviz validator, light mode).
+*/
+@theme {
+  --color-paper: #e7ecf0;
+  --color-card: #f8fafb;
+  --color-ink: #0e1a2b;
+  --color-ink-2: #485467;
+  --color-ink-3: #5f6b7c;
+  --color-rule: #cfd7df;
+  --color-grid: #e2e8ed;
+  --color-signal: #e4531c;
+  --color-cobalt: #2f55d4;
+  --color-good: #1f7a4d;
+  --color-bad: #b42318;
+
+  --font-display: var(--font-stencil);
+  --font-sans: var(--font-grotesk);
+  --font-mono: var(--font-martian);
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-signal) 30%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-cobalt);
+  outline-offset: 2px;
+}
+
+/* Field captions on the manifest card: small, wide, tracked mono. */
+@utility caption {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
