@@ -1,3 +1,4 @@
+import { AlertIcon, ArrowLeftIcon } from "@primer/octicons-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -8,14 +9,20 @@ type ReportMessageProps = { title: string; children: ReactNode };
 
 export function ReportMessage({ title, children }: ReportMessageProps) {
   return (
-    <div role="alert" className="rounded-lg border border-ink bg-card px-6 py-8 sm:px-10">
-      <p className="caption">Not shipped</p>
-      <h1 className="mt-2 text-2xl font-semibold text-ink">{title}</h1>
-      <div className="mt-2 max-w-xl text-ink-2">{children}</div>
+    <div
+      role="alert"
+      className="mx-auto max-w-xl rounded-md border border-rule bg-card px-6 py-8 shadow-resting sm:px-8"
+    >
+      <h1 className="flex items-start gap-2 text-xl font-semibold text-ink">
+        <AlertIcon size={20} className="mt-1 shrink-0 text-ink-3" />
+        {title}
+      </h1>
+      <div className="mt-2 pl-7 text-ink-2">{children}</div>
       <Link
         href="/"
-        className="mt-6 inline-block text-sm font-medium text-ink underline underline-offset-4"
+        className="mt-6 ml-7 inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline"
       >
+        <ArrowLeftIcon size={16} />
         Search for something else
       </Link>
     </div>
@@ -27,8 +34,7 @@ export function GithubErrorMessage({ error }: { error: SerializedGithubError }) 
     return (
       <ReportMessage title="GitHub token missing">
         Add <code className="font-mono text-sm">GITHUB_TOKEN</code> to{" "}
-        <code className="font-mono text-sm">.env.local</code> and restart the dev server. A
-        fine-grained token with read access to public repositories is enough.
+        <code className="font-mono text-sm">.env.local</code> and restart the dev server.
       </ReportMessage>
     );
   }

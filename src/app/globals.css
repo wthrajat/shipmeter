@@ -1,53 +1,87 @@
 @import "tailwindcss";
 
 /*
-  Manifest palette: cool slate paper, navy ink, and two validated data hues
-  (signal orange for merged, cobalt for opened; dataviz validator, light mode).
+  GitHub's Primer colors (light, and the softer "dark dimmed" theme). Each token
+  holds a light and a dark value; the theme
+  follows the system unless the html element pins data-theme="light" or "dark".
+  Merged is GitHub's purple and opened its green, both checked with the dataviz
+  validator against the card surface in each mode.
 */
 @theme {
-  --color-paper: #e7ecf0;
-  --color-card: #f8fafb;
-  --color-ink: #0e1a2b;
-  --color-ink-2: #485467;
-  --color-ink-3: #5f6b7c;
-  --color-rule: #cfd7df;
-  --color-grid: #e2e8ed;
-  --color-signal: #e4531c;
-  --color-cobalt: #2f55d4;
-  --color-good: #1f7a4d;
-  --color-bad: #b42318;
+  --color-paper: light-dark(#f6f8fa, #1c2128);
+  --color-card: light-dark(#ffffff, #22272e);
+  --color-ink: light-dark(#1f2328, #cdd9e5);
+  --color-ink-2: light-dark(#424a53, #adbac7);
+  --color-ink-3: light-dark(#59636e, #8b97a4);
+  --color-rule: light-dark(#d1d9e0, #3d444d);
+  --color-grid: light-dark(#eaeef2, #2d333b);
+  --color-baseline: light-dark(#afb8c1, #545d68);
+  --color-button: light-dark(#f6f8fa, #2d333b);
+  --color-button-hover: light-dark(#eff2f5, #373e47);
+  --color-solid: light-dark(#1f2328, #373e47);
+  --color-on-solid: light-dark(#ffffff, #cdd9e5);
+  --color-merged: light-dark(#8250df, #986ee2);
+  --color-opened: light-dark(#1a7f37, #57ab5a);
+  --color-accent: light-dark(#0969da, #539bf5);
+  --color-danger: light-dark(#d1242f, #f47067);
 
-  --font-display: var(--font-stencil);
-  --font-sans: var(--font-grotesk);
-  --font-mono: var(--font-martian);
+  /* Primer's resting and floating elevations, tinted per theme. */
+  --shadow-resting:
+    0 1px 1px 0 light-dark(#1f23280a, #1c212866), 0 1px 3px 0 light-dark(#1f23280f, #1c212899);
+  --shadow-raised:
+    0 1px 2px 0 light-dark(#1f23280d, #1c212880), 0 4px 12px -2px light-dark(#1f232814, #1c2128cc);
+  --shadow-floating:
+    0 0 0 1px light-dark(#d1d9e080, #444c56), 0 6px 12px -3px light-dark(#25292e0a, #1c212866),
+    0 8px 24px 0 light-dark(#25292e1f, #1c2128b3);
+
+  --font-display: var(--font-hubot);
+  --font-sans: var(--font-mona);
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+  --animate-reveal: reveal 160ms ease-out 250ms both;
+
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
 }
 
 :root {
+  color-scheme: light dark;
+}
+
+:root[data-theme="light"] {
   color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 body {
   background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans), system-ui, sans-serif;
+  caret-color: var(--color-accent);
+  scrollbar-color: var(--color-rule) transparent;
 }
 
 ::selection {
-  background: color-mix(in oklab, var(--color-signal) 30%, transparent);
+  background: color-mix(in oklab, var(--color-accent) 30%, transparent);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-cobalt);
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
-/* Field captions on the manifest card: small, wide, tracked mono. */
+/* Small labels above values. */
 @utility caption {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   line-height: 1rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: 500;
   color: var(--color-ink-3);
 }
 
@@ -56,6 +90,7 @@ body {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }

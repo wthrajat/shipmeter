@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <style>
+    .tile { fill: #f6f8fa }
+    .ink { fill: #1f2328 }
+    .merged { fill: #8250df }
+    @media (prefers-color-scheme: dark) {
+      .tile { fill: #22272e }
+      .ink { fill: #cdd9e5 }
+      .merged { fill: #986ee2 }
+    }
+  </style>
+  <rect class="tile" width="1024" height="1024" rx="200"/>
+  <g transform="translate(-2 -28)">
+    <g class="ink">
+      <path d="M127 580H168V600H750L900 585L780 762H240Q150 762 150 672V640H127Z"/>
+      <rect x="212" y="406" width="54" height="80"/>
+      <rect x="168" y="482" width="137" height="120"/>
+      <rect x="355" y="476" width="129" height="101"/>
+      <rect x="506" y="408" width="131" height="169"/>
+    </g>
+    <rect class="merged" x="656" y="318" width="135" height="259"/>
+  </g>
+</svg>

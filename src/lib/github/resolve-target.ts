@@ -10,7 +10,7 @@ export type ResolvedTarget = {
   target: Target;
   /** Canonical name with GitHub's casing, e.g. `vercel/next.js`. */
   label: string;
-  kindLabel: "Organization" | "User" | "Repository";
+  kindLabel: "Organization" | "Person" | "Repository";
   avatarUrl: string;
   url: string;
 };
@@ -44,7 +44,7 @@ async function resolveOwner(owner: string): Promise<ResolvedTarget | null> {
   return {
     target: { kind: found.__typename === "User" ? "person" : "owner", owner: found.login },
     label: found.login,
-    kindLabel: found.__typename,
+    kindLabel: found.__typename === "User" ? "Person" : "Organization",
     avatarUrl: found.avatarUrl,
     url: found.url,
   };

@@ -1,16 +1,22 @@
 "use client";
 
+import { CheckIcon, CopyIcon, DownloadIcon, type Icon, LinkIcon } from "@primer/octicons-react";
 import { domToBlob } from "modern-screenshot";
 import { useRef, useState, useSyncExternalStore } from "react";
 
-import { CHART_COLORS } from "@/lib/palette";
-import { EXPORT_WIDTH, ManifestCard } from "./manifest-card";
+import { Button } from "@/components/button";
+import { EXPORT_WIDTH, ReportCard } from "./report-card";
 import { downloadBlob, exportFileName } from "./export-file";
 import type { ReportData } from "./report-types";
-import { ShareButton } from "./share-button";
 
 type ActionId = "download" | "copy-image" | "copy-link";
 type Feedback = { action: ActionId; message: string } | null;
+
+const SHARE_ACTIONS: { id: ActionId; icon: Icon; label: string }[] = [
+  { id: "download", icon: DownloadIcon, label: "Download" },
+  { id: "copy-image", icon: CopyIcon, label: "Copy image" },
+  { id: "copy-link", icon: LinkIcon, label: "Copy link" },
+];
 
 const FEEDBACK_MS = 2200;
 const EXPORT_PADDING = 32;
@@ -33,7 +39,9 @@ export function ShareActions(report: ReportData) {
     const stage = stageRef.current;
     if (!stage) throw new Error("Export stage is not mounted");
     await document.fonts.ready;
-    return domToBlob(stage, { scale: 2, type: "image/png", backgroundColor: CHART_COLORS.paper });
+    // The image follows the current theme, so read the resolved page color.
+    const backgroundColor = getComputedStyle(document.body).backgroundColor;
+    return domToBlob(stage, { scale: 2, type: "image/png", backgroundColor });
   }
 
   async function run(action: ActionId, task: () => Promise<string>) {
@@ -67,25 +75,28 @@ export function ShareActions(report: ReportData) {
       return "Link copied";
     });
 
-  const labelFor = (action: ActionId, idle: string) => {
-    if (busyAction === action) return "Rendering…";
-    if (feedback?.action === action) return feedback.message;
-    return idle;
-  };
+  function handleAction(id: ActionId) {
+    if (id === "download") download();
+    else if (id === "copy-image") copyImage();
+    else copyLink();
+  }
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="caption">Share</span>
-      <div className="flex flex-wrap gap-2">
-        <ShareButton onClick={download} disabled={busyAction !== null} primary>
-          {labelFor("download", "Download image")}
-        </ShareButton>
-        <ShareButton onClick={copyImage} disabled={busyAction !== null}>
-          {labelFor("copy-image", "Copy image")}
-        </ShareButton>
-        <ShareButton onClick={copyLink} disabled={busyAction !== null}>
-          {labelFor("copy-link", "Copy link")}
-        </ShareButton>
+    <div className="w-full sm:w-auto">
+      <div className="grid grid-cols-3 gap-2 sm:flex">
+        {SHARE_ACTIONS.map(({ id, icon, label }) => {
+          const isDone = feedback?.action === id;
+          return (
+            <Button
+              key={id}
+              icon={isDone ? CheckIcon : icon}
+              onClick={() => handleAction(id)}
+              disabled={busyAction !== null}
+            >
+              {label}
+            </Button>
+          );
+        })}
       </div>
       <p className="sr-only" aria-live="polite">
         {feedback?.message ?? ""}
@@ -97,10 +108,10 @@ export function ShareActions(report: ReportData) {
           style={{
             padding: EXPORT_PADDING,
             width: EXPORT_WIDTH + EXPORT_PADDING * 2,
-            background: CHART_COLORS.paper,
           }}
+          className="bg-paper"
         >
-          <ManifestCard {...report} variant="export" pageUrl={pageUrl} />
+          <ReportCard {...report} variant="export" pageUrl={pageUrl} />
         </div>
       </div>
     </div>

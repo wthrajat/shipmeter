@@ -4,7 +4,7 @@ import { utcToday } from "@/lib/dates";
 import { type SerializedGithubError, serializeGithubError } from "@/lib/github/api/errors";
 import { getPrSeries } from "@/lib/github/pr-series";
 import { resolveTarget } from "@/lib/github/resolve-target";
-import { parseMetric, parseRange } from "@/lib/ranges";
+import { parseMetric, parseTimeView } from "@/lib/ranges";
 import { targetFromParams, targetLabel } from "@/lib/target";
 import type { ReportData } from "./report-types";
 
@@ -39,8 +39,8 @@ export async function loadReport({ params, searchParams }: ReportPageProps): Pro
     if (!resolved) return { kind: "missing", label: targetLabel(target) };
 
     const metric = parseMetric(firstValue(query.metric));
-    const range = parseRange(firstValue(query.range));
-    const series = await getPrSeries(resolved.target, metric, range, utcToday());
+    const view = parseTimeView(firstValue(query.range), firstValue(query.by));
+    const series = await getPrSeries(resolved.target, metric, view, utcToday());
     return { kind: "ready", data: { resolved, series } };
   } catch (error) {
     return { kind: "error", error: serializeGithubError(error) };

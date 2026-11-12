@@ -1,36 +1,41 @@
 import type { Metadata } from "next";
-import { Big_Shoulders_Stencil, Martian_Mono, Schibsted_Grotesk } from "next/font/google";
+import { Hubot_Sans, Mona_Sans } from "next/font/google";
+
+import { SiteFooter } from "@/components/site-footer";
+import { THEME_BOOT_SCRIPT } from "@/components/theme/theme-storage";
 import "./globals.css";
 
-const stencil = Big_Shoulders_Stencil({
-  variable: "--font-stencil",
-  subsets: ["latin"],
-  weight: ["700", "800"],
-});
-
-const grotesk = Schibsted_Grotesk({
-  variable: "--font-grotesk",
+const mona = Mona_Sans({
+  variable: "--font-mona",
   subsets: ["latin"],
 });
 
-const martian = Martian_Mono({
-  variable: "--font-martian",
+const hubot = Hubot_Sans({
+  variable: "--font-hubot",
   subsets: ["latin"],
-  weight: ["400", "500"],
+  axes: ["wdth"],
 });
 
 export const metadata: Metadata = {
-  title: "Manifest · What did they ship?",
-  description:
-    "Merged and opened pull requests for any GitHub organization or repository, over time.",
+  title: "Shipmeter",
+  description: "Merged and opened pull requests for any GitHub org, person, or repo, over time.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
-  const fontVariables = `${stencil.variable} ${grotesk.variable} ${martian.variable}`;
-
   return (
-    <html lang="en" className={`${fontVariables} h-full antialiased`}>
-      <body className="flex min-h-full flex-col">{children}</body>
+    <html
+      lang="en"
+      className={`${mona.variable} ${hubot.variable} h-full antialiased`}
+      suppressHydrationWarning
+    >
+      <head>
+        {/* Applies a saved light or dark choice before first paint, so there's no flash. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
+      <body className="flex min-h-full flex-col">
+        {children}
+        <SiteFooter />
+      </body>
     </html>
   );
 }

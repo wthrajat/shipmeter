@@ -1,21 +1,24 @@
 "use client";
 
+import { PeopleIcon, SyncIcon } from "@primer/octicons-react";
 import { useState } from "react";
+
+import { Button } from "@/components/button";
 
 import type { Leaderboard } from "@/lib/github/leaderboard/get-leaderboard";
 import type { SerializedGithubError } from "@/lib/github/api/errors";
 import type { LeaderboardPlan } from "@/lib/github/leaderboard/plan";
-import { formatCount } from "@/lib/format";
-import { METRIC_LABEL, type MetricKey, type RangeKey } from "@/lib/ranges";
+import { type MetricKey, type TimeView, viewSearchParams } from "@/lib/ranges";
 import { LeaderboardList } from "./leaderboard-list";
+import { leaderboardLoadingSteps } from "./loading-copy";
+import { LoadingSteps } from "./loading-steps";
 
 type ContributorsPanelProps = {
   targetLabel: string;
   metric: MetricKey;
-  range: RangeKey;
+  view: TimeView;
   total: number;
   plan: LeaderboardPlan;
-  requestsRemaining: number | null;
 };
 
 type PanelState =
@@ -24,8 +27,9 @@ type PanelState =
   | { status: "loaded"; leaderboard: Leaderboard }
   | { status: "failed"; error: SerializedGithubError };
 
-async function fetchLeaderboard(targetLabel: string, metric: MetricKey, range: RangeKey) {
-  const params = new URLSearchParams({ target: targetLabel, metric, range });
+async function fetchLeaderboard(targetLabel: string, metric: MetricKey, view: TimeView) {
+  const params = viewSearchParams(metric, view);
+  params.set("target", targetLabel);
   const response = await fetch(`/api/contributors?${params}`);
   const body = (await response.json()) as {
     leaderboard?: Leaderboard;
@@ -41,88 +45,62 @@ export function ContributorsPanel(props: ContributorsPanelProps) {
   async function load() {
     setState({ status: "loading" });
     try {
-      const leaderboard = await fetchLeaderboard(props.targetLabel, props.metric, props.range);
+      const leaderboard = await fetchLeaderboard(props.targetLabel, props.metric, props.view);
       setState({ status: "loaded", leaderboard });
     } catch (error) {
       setState({ status: "failed", error: error as SerializedGithubError });
     }
   }
 
+  const isLoading = state.status === "loading";
+
   return (
     <section
       aria-labelledby="contributors-heading"
-      className="rounded-lg border border-ink bg-card"
+      className="rounded-md border border-rule bg-card shadow-resting"
     >
-      <header className="border-b border-rule px-5 py-4 sm:px-8">
-        <p className="caption">Crew</p>
-        <h2 id="contributors-heading" className="mt-1 text-xl font-semibold text-ink">
-          Top contributors
-        </h2>
-        <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-2">
-          Ranks the authors of the {formatCount(props.total)} PRs {METRIC_LABEL[props.metric].verb}{" "}
-          in this period.
-        </p>
+      <header className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6">
+        <div>
+          <h2 id="contributors-heading" className="flex items-center gap-2 font-semibold text-ink">
+            <PeopleIcon size={16} className="text-ink-3" />
+            Top contributors
+          </h2>
+          {state.status === "loaded" ? null : (
+            <p className="mt-0.5 caption">{PANEL_SUMMARY[props.metric]}</p>
+          )}
+        </div>
+        {state.status === "loaded" ? null : (
+          <Button
+            icon={state.status === "failed" ? SyncIcon : PeopleIcon}
+            onClick={load}
+            disabled={isLoading}
+          >
+            {state.status === "failed" ? "Try again" : "Load leaderboard"}
+          </Button>
+        )}
       </header>
 
-      <div className="px-5 py-5 sm:px-8">
-        {state.status === "loaded" ? (
-          <LeaderboardList leaderboard={state.leaderboard} metric={props.metric} />
-        ) : (
-          <LoadPrompt {...props} state={state} onLoad={load} />
-        )}
-      </div>
+      {state.status === "idle" ? null : (
+        <div className="border-t border-rule px-5 py-4 sm:px-6">
+          {state.status === "loaded" ? (
+            <LeaderboardList leaderboard={state.leaderboard} metric={props.metric} />
+          ) : state.status === "failed" ? (
+            <p role="alert" className="text-sm text-danger">
+              {state.error.message}
+            </p>
+          ) : (
+            <LoadingSteps
+              steps={leaderboardLoadingSteps(props.plan, props.total)}
+              slowHint="Big orgs can take up to a minute."
+            />
+          )}
+        </div>
+      )}
     </section>
   );
 }
 
-function LoadPrompt({
-  plan,
-  total,
-  requestsRemaining,
-  state,
-  onLoad,
-}: ContributorsPanelProps & {
-  state: PanelState;
-  onLoad: () => void;
-}) {
-  const isLoading = state.status === "loading";
-  const budget =
-    requestsRemaining === null ? "" : ` You have ${formatCount(requestsRemaining)} left this hour.`;
-
-  return (
-    <div className="flex flex-col gap-4">
-      <p className="max-w-2xl text-sm leading-relaxed text-ink-2">
-        {plan.mode === "exact"
-          ? `Reads all ${formatCount(total)} PRs, so the ranking is exact.`
-          : `With ${formatCount(total)} PRs, reading every one would take too long. The ranking is estimated: it samples PRs from across the period to find likely top authors, then counts each of their PRs exactly.`}{" "}
-        Uses about {formatCount(plan.estimatedRequests)} GitHub API requests.{budget}
-      </p>
-
-      {state.status === "failed" ? (
-        <p role="alert" className="text-sm text-bad">
-          {state.error.message}
-        </p>
-      ) : null}
-
-      <div className="flex items-center gap-4">
-        <button
-          type="button"
-          onClick={onLoad}
-          disabled={isLoading}
-          className="rounded-md border border-ink bg-ink px-4 py-2 text-sm font-medium text-card shadow-[3px_3px_0_0_var(--color-signal)] transition-colors hover:bg-ink-2 disabled:cursor-progress disabled:opacity-70"
-        >
-          {isLoading
-            ? "Loading contributors…"
-            : state.status === "failed"
-              ? "Try again"
-              : "Load contributor leaderboard"}
-        </button>
-        {isLoading ? (
-          <span className="caption tracking-normal normal-case">
-            This can take a minute on big organizations.
-          </span>
-        ) : null}
-      </div>
-    </div>
-  );
-}
+const PANEL_SUMMARY: Record<MetricKey, string> = {
+  merged: "See who got the most PRs merged in this period.",
+  opened: "See who opened the most PRs in this period.",
+};

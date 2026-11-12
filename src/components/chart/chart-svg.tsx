@@ -1,11 +1,12 @@
 import type { CountedBucket } from "@/lib/github/pr-series";
 import { formatCount } from "@/lib/format";
-import { CHART_COLORS, METRIC_COLOR } from "@/lib/palette";
+import { METRIC_FILL_CLASS, METRIC_STROKE_CLASS } from "@/lib/metric-colors";
+import { peakIndex } from "@/lib/series-stats";
 import type { Granularity, MetricKey } from "@/lib/ranges";
 import { XAxis, YAxis } from "./chart-axes";
 import {
-  CHART_MARGIN,
   buildBands,
+  chartMargin,
   buildYAxis,
   columnPath,
   pickLabelIndices,
@@ -20,22 +21,22 @@ export type ChartSvgProps = {
   height: number;
   /** The hovered or focused column; the others are dimmed. */
   activeIndex?: number | null;
+  /** Exported images name both axes so they make sense on their own. */
+  withAxisTitles?: boolean;
 };
 
-const PARTIAL_OPACITY = 0.45;
-const DIMMED_FACTOR = 0.5;
+/** The bucket still filling up is drawn as an outline with a faint fill. */
+const PARTIAL_FILL_OPACITY = 0.3;
+const PARTIAL_STROKE_WIDTH = 1.5;
+const DIMMED_OPACITY = 0.75;
 
-function lastIndexOfMax(buckets: CountedBucket[]): number {
-  return buckets.reduce(
-    (best, bucket, index) => (bucket.count >= buckets[best].count ? index : best),
-    0,
-  );
-}
-
-function barOpacity(bucket: CountedBucket, index: number, activeIndex: number | null): number {
-  const base = bucket.isPartial ? PARTIAL_OPACITY : 1;
+function barStyle(bucket: CountedBucket, index: number, activeIndex: number | null) {
   const isDimmed = activeIndex !== null && index !== activeIndex;
-  return isDimmed ? base * DIMMED_FACTOR : base;
+  return {
+    opacity: isDimmed ? DIMMED_OPACITY : 1,
+    fillOpacity: bucket.isPartial ? PARTIAL_FILL_OPACITY : 1,
+    strokeWidth: bucket.isPartial ? PARTIAL_STROKE_WIDTH : 0,
+  };
 }
 
 /** The static column chart, used both on screen and in the exported image. */
@@ -46,15 +47,17 @@ export function ChartSvg({
   width,
   height,
   activeIndex = null,
+  withAxisTitles = false,
 }: ChartSvgProps) {
-  const plotWidth = width - CHART_MARGIN.left - CHART_MARGIN.right;
-  const plotHeight = height - CHART_MARGIN.top - CHART_MARGIN.bottom;
+  const margin = chartMargin(withAxisTitles);
+  const plotWidth = width - margin.left - margin.right;
+  const plotHeight = height - margin.top - margin.bottom;
   const maxCount = Math.max(0, ...buckets.map((bucket) => bucket.count));
 
   const { scale, ticks } = buildYAxis(maxCount, plotHeight);
-  const { barWidth, centerOf } = buildBands(buckets.length, plotWidth);
+  const { bandWidth, barWidth, centerOf } = buildBands(buckets.length, plotWidth);
   const labelIndices = pickLabelIndices(buckets.length, plotWidth, granularity);
-  const peakIndex = lastIndexOfMax(buckets);
+  const peak = peakIndex(buckets.map((bucket) => bucket.count));
 
   return (
     <svg
@@ -64,31 +67,42 @@ export function ChartSvg({
       aria-hidden
       className="block overflow-visible"
     >
-      <g transform={`translate(${CHART_MARGIN.left},${CHART_MARGIN.top})`}>
+      <g transform={`translate(${margin.left},${margin.top})`}>
         <YAxis
           ticks={ticks}
           scale={scale}
           plotWidth={plotWidth}
           plotHeight={plotHeight}
-          title={yAxisTitle(metric, granularity)}
+          margin={margin}
+          title={withAxisTitles ? yAxisTitle(metric, granularity) : undefined}
         />
+
+        {activeIndex !== null ? (
+          <rect
+            x={centerOf(activeIndex) - bandWidth / 2}
+            width={bandWidth}
+            height={plotHeight}
+            rx={4}
+            className="fill-ink"
+            opacity={0.06}
+          />
+        ) : null}
 
         {buckets.map((bucket, index) => (
           <path
             key={bucket.start}
             d={columnPath(centerOf(index), scale(bucket.count), barWidth, plotHeight)}
-            fill={METRIC_COLOR[metric]}
-            opacity={barOpacity(bucket, index, activeIndex)}
+            className={`${METRIC_FILL_CLASS[metric]} ${METRIC_STROKE_CLASS[metric]}`}
+            {...barStyle(bucket, index, activeIndex)}
           />
         ))}
 
         {maxCount > 0 ? (
           <text
-            x={centerOf(peakIndex)}
+            x={centerOf(peak)}
             y={scale(maxCount) - 9}
             textAnchor="middle"
-            className="font-sans text-[13px] font-semibold"
-            fill={CHART_COLORS.ink}
+            className="fill-ink font-sans text-[13px] font-semibold"
           >
             {formatCount(maxCount)}
           </text>
@@ -101,7 +115,8 @@ export function ChartSvg({
           plotWidth={plotWidth}
           plotHeight={plotHeight}
           granularity={granularity}
-          title={xAxisTitle(granularity)}
+          margin={margin}
+          title={withAxisTitles ? xAxisTitle(granularity) : undefined}
         />
       </g>
     </svg>

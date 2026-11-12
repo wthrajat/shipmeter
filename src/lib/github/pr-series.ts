@@ -7,7 +7,7 @@ import {
   type Granularity,
   type MetricKey,
   type RangeKey,
-  RANGE_CONFIG,
+  type TimeView,
   buildBuckets,
   previousSpan,
   spanOfBuckets,
@@ -35,10 +35,10 @@ export type PrSeries = {
 export async function getPrSeries(
   target: Target,
   metric: MetricKey,
-  range: RangeKey,
+  view: TimeView,
   today: Date,
 ): Promise<PrSeries> {
-  const buckets = buildBuckets(range, today);
+  const buckets = buildBuckets(view, today);
   const period = spanOfBuckets(buckets);
   const previous = previousSpan(period);
 
@@ -55,8 +55,8 @@ export async function getPrSeries(
 
   return {
     metric,
-    range,
-    granularity: RANGE_CONFIG[range].granularity,
+    range: view.range,
+    granularity: view.granularity,
     buckets: countedBuckets,
     period,
     total,

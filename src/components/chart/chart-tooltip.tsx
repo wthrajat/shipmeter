@@ -1,36 +1,48 @@
 import type { CountedBucket } from "@/lib/github/pr-series";
-import { formatBucket, formatCount } from "@/lib/format";
+import { GRANULARITY_NOUN, formatBucket, formatCount } from "@/lib/format";
 import { METRIC_LABEL, type Granularity, type MetricKey } from "@/lib/ranges";
 
-const TOOLTIP_WIDTH = 188;
+const TOOLTIP_WIDTH = 176;
+const GAP_FROM_BAND = 6;
 
 type ChartTooltipProps = {
   bucket: CountedBucket;
   granularity: Granularity;
   metric: MetricKey;
-  left: number;
-  top: number;
+  /** Horizontal center of the hovered bar, in container pixels. */
+  barCenter: number;
+  bandWidth: number;
+  barTop: number;
   containerWidth: number;
 };
+
+/** Sits beside the hovered column, flipping to its left past the middle, so neighbors stay visible. */
+function tooltipLeft(barCenter: number, bandWidth: number, containerWidth: number): number {
+  const isRightHalf = barCenter > containerWidth / 2;
+  const left = isRightHalf
+    ? barCenter - bandWidth / 2 - GAP_FROM_BAND - TOOLTIP_WIDTH
+    : barCenter + bandWidth / 2 + GAP_FROM_BAND;
+  return Math.min(Math.max(left, 0), containerWidth - TOOLTIP_WIDTH);
+}
 
 export function ChartTooltip({
   bucket,
   granularity,
   metric,
-  left,
-  top,
+  barCenter,
+  bandWidth,
+  barTop,
   containerWidth,
 }: ChartTooltipProps) {
-  const clampedLeft = Math.min(
-    Math.max(left - TOOLTIP_WIDTH / 2, 0),
-    containerWidth - TOOLTIP_WIDTH,
-  );
-
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute z-10 rounded-md border border-ink bg-card px-3 py-2 shadow-[3px_3px_0_0_var(--color-ink)]"
-      style={{ left: clampedLeft, top: Math.max(top - 86, 0), width: TOOLTIP_WIDTH }}
+      className="pointer-events-none absolute z-10 rounded-md bg-card px-3 py-2 shadow-floating"
+      style={{
+        left: tooltipLeft(barCenter, bandWidth, containerWidth),
+        top: Math.max(barTop - 12, 0),
+        width: TOOLTIP_WIDTH,
+      }}
     >
       <p className="text-xl leading-tight font-semibold text-ink">
         {formatCount(bucket.count)}{" "}
@@ -38,9 +50,7 @@ export function ChartTooltip({
       </p>
       <p className="mt-0.5 text-xs text-ink-2">{formatBucket(bucket, granularity)}</p>
       {bucket.isPartial ? (
-        <p className="mt-1 font-mono text-[10px] tracking-wider text-ink-3 uppercase">
-          In progress · to today
-        </p>
+        <p className="mt-1 text-xs text-ink-3">This {GRANULARITY_NOUN[granularity]} so far</p>
       ) : null}
     </div>
   );

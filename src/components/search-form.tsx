@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchIcon } from "@primer/octicons-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useId, useState } from "react";
 
@@ -10,7 +11,7 @@ type SearchFormProps = {
   size?: "hero" | "compact";
 };
 
-const INVALID_MESSAGE = "Enter an organization like vercel, or a repository like vercel/next.js.";
+const INVALID_MESSAGE = "Enter an org like vercel, or a repo like vercel/next.js.";
 
 export function SearchForm({ defaultValue = "", size = "hero" }: SearchFormProps) {
   const router = useRouter();
@@ -36,17 +37,17 @@ export function SearchForm({ defaultValue = "", size = "hero" }: SearchFormProps
 
   return (
     <form onSubmit={handleSubmit} noValidate className="w-full">
-      <label htmlFor={inputId} className="mb-2 block caption">
-        Organization, user, or repository
+      <label htmlFor={inputId} className="sr-only">
+        GitHub org, person, or repo
       </label>
       <div
-        className={`flex items-stretch rounded-md border border-ink bg-card shadow-[3px_3px_0_0_var(--color-ink)] focus-within:shadow-[3px_3px_0_0_var(--color-cobalt)] ${
-          isHero ? "h-14" : "h-11"
+        className={`flex items-stretch rounded-md border border-rule bg-card shadow-resting focus-within:border-accent focus-within:ring-1 focus-within:ring-accent ${
+          isHero ? "h-12" : "h-9"
         }`}
       >
         <span
           aria-hidden
-          className={`hidden items-center border-r border-rule pr-2 pl-4 font-mono text-ink-3 sm:flex ${
+          className={`hidden items-center pl-3 font-mono text-ink-3 sm:flex ${
             isHero ? "text-sm" : "text-xs"
           }`}
         >
@@ -57,27 +58,28 @@ export function SearchForm({ defaultValue = "", size = "hero" }: SearchFormProps
           name="target"
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          placeholder="vercel or vercel/next.js"
+          placeholder="vercel/next.js"
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          className={`min-w-0 flex-1 bg-transparent px-3 font-mono text-ink outline-none placeholder:text-ink-3/70 ${
+          className={`min-w-0 flex-1 bg-transparent px-2 font-mono text-ink outline-none placeholder:text-ink-3 sm:pl-0.5 ${
             isHero ? "text-base" : "text-sm"
           }`}
         />
         <button
           type="submit"
-          className={`m-1 rounded-[4px] bg-ink px-4 font-medium text-card transition-colors hover:bg-ink-2 ${
-            isHero ? "text-base" : "text-sm"
+          className={`m-1 inline-flex items-center gap-1.5 rounded-sm bg-solid px-3 font-medium text-on-solid transition-opacity hover:opacity-85 ${
+            isHero ? "text-sm" : "text-xs"
           }`}
         >
+          <SearchIcon size={14} />
           Show PRs
         </button>
       </div>
       {error ? (
-        <p id={errorId} role="alert" className="mt-2 text-sm text-bad">
+        <p id={errorId} role="alert" className="mt-2 text-sm text-danger">
           {error}
         </p>
       ) : null}

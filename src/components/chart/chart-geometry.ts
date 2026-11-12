@@ -2,11 +2,20 @@ import { scaleLinear } from "d3-scale";
 
 import type { Granularity } from "@/lib/ranges";
 
-export const CHART_MARGIN = { top: 36, right: 12, bottom: 64, left: 76 };
+export type ChartMargin = { top: number; right: number; bottom: number; left: number };
 
-const MAX_BAR_WIDTH = 24;
-const BAR_SHARE_OF_BAND = 0.64;
-const CORNER_RADIUS = 4;
+/** Exported images carry axis titles so they stand on their own. */
+const MARGIN_WITH_AXIS_TITLES: ChartMargin = { top: 36, right: 12, bottom: 64, left: 76 };
+/** On screen the card around the chart already says what it shows. */
+const MARGIN_COMPACT: ChartMargin = { top: 28, right: 8, bottom: 40, left: 44 };
+
+export function chartMargin(withAxisTitles: boolean): ChartMargin {
+  return withAxisTitles ? MARGIN_WITH_AXIS_TITLES : MARGIN_COMPACT;
+}
+
+const MAX_BAR_WIDTH = 44;
+const BAR_SHARE_OF_BAND = 0.74;
+const CORNER_RADIUS = 6;
 const Y_TICK_TARGET = 5;
 
 /** Minimum horizontal room for one x-axis label, per granularity. */
@@ -32,7 +41,7 @@ export function buildBands(count: number, plotWidth: number) {
 export function columnPath(centerX: number, top: number, width: number, baseline: number): string {
   const height = baseline - top;
   if (height <= 0) return "";
-  const radius = Math.min(CORNER_RADIUS, width / 2, height);
+  const radius = Math.min(CORNER_RADIUS, width / 4, height);
   const left = centerX - width / 2;
   const right = centerX + width / 2;
 

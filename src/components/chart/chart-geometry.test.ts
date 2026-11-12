@@ -15,8 +15,8 @@ describe("pickLabelIndices", () => {
 });
 
 describe("buildBands", () => {
-  test("caps bars at 24px so wide charts keep air between columns", () => {
-    expect(buildBands(4, 1_000).barWidth).toBe(24);
+  test("caps bars at 44px so wide charts keep air between columns", () => {
+    expect(buildBands(4, 1_000).barWidth).toBe(44);
   });
 });
 

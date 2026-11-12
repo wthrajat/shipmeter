@@ -1,11 +1,13 @@
 "use client";
 
+import { ChevronDownIcon } from "@primer/octicons-react";
 import Image from "next/image";
 import { useState } from "react";
 
 import type { Contributor, Leaderboard } from "@/lib/github/leaderboard/get-leaderboard";
+import { Button } from "@/components/button";
 import { formatCount } from "@/lib/format";
-import { METRIC_COLOR } from "@/lib/palette";
+import { METRIC_BG_CLASS } from "@/lib/metric-colors";
 import type { MetricKey } from "@/lib/ranges";
 
 const PAGE_SIZE = 10;
@@ -30,18 +32,17 @@ export function LeaderboardList({
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="caption tracking-normal normal-case">
+        <p className="caption">
           {leaderboard.mode === "exact"
-            ? "Exact counts from every PR."
-            : "Estimated ranking, exact counts per person."}{" "}
-          Used {formatCount(leaderboard.requestsUsed)} API requests.
+            ? "Counted from every PR."
+            : "Top names found from a sample of PRs. Each count is exact."}
         </p>
         <label className="flex cursor-pointer items-center gap-2 text-sm text-ink-2">
           <input
             type="checkbox"
             checked={hideBots}
             onChange={(event) => setHideBots(event.target.checked)}
-            className="size-4 accent-ink"
+            className="size-4 accent-accent"
           />
           Hide bots{botCount ? ` (${botCount})` : ""}
         </label>
@@ -50,7 +51,7 @@ export function LeaderboardList({
       {visible.length === 0 ? (
         <p className="text-sm text-ink-2">No PR authors found in this period.</p>
       ) : (
-        <ol className="divide-y divide-grid">
+        <ol className="grid grid-cols-[1.5rem_2rem_1fr_3rem_3.5rem] gap-x-3 divide-y divide-grid sm:grid-cols-[1.5rem_2rem_minmax(8rem,14rem)_1fr_3rem_3.5rem]">
           {visible.map((contributor, index) => (
             <ContributorRow
               key={contributor.login}
@@ -58,20 +59,20 @@ export function LeaderboardList({
               contributor={contributor}
               share={leaderboard.total ? contributor.count / leaderboard.total : 0}
               barFraction={topCount ? contributor.count / topCount : 0}
-              color={METRIC_COLOR[metric]}
+              barClass={METRIC_BG_CLASS[metric]}
             />
           ))}
         </ol>
       )}
 
       {shown.length > visibleCount ? (
-        <button
-          type="button"
+        <Button
+          icon={ChevronDownIcon}
           onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
-          className="mt-4 rounded-md border border-ink px-3 py-1.5 text-sm font-medium text-ink hover:bg-paper"
+          className="mt-4"
         >
           Show {Math.min(PAGE_SIZE, shown.length - visibleCount)} more
-        </button>
+        </Button>
       ) : null}
     </div>
   );
@@ -82,19 +83,17 @@ function ContributorRow({
   contributor,
   share,
   barFraction,
-  color,
+  barClass,
 }: {
   rank: number;
   contributor: Contributor;
   share: number;
   barFraction: number;
-  color: string;
+  barClass: string;
 }) {
   return (
-    <li className="grid grid-cols-[2rem_2rem_1fr_auto] items-center gap-x-3 py-2.5 sm:grid-cols-[2rem_2rem_minmax(8rem,14rem)_1fr_auto]">
-      <span className="font-mono text-xs text-ink-3 tabular-nums">
-        {String(rank).padStart(2, "0")}
-      </span>
+    <li className="col-span-full grid grid-cols-subgrid items-center py-2.5">
+      <span className="text-sm text-ink-3">{rank}</span>
       <Image
         src={contributor.avatarUrl}
         alt=""
@@ -110,21 +109,19 @@ function ContributorRow({
       >
         {contributor.login}
         {contributor.isBot ? (
-          <span className="ml-2 rounded border border-rule px-1 py-px caption">bot</span>
+          <span className="ml-2 rounded-full border border-rule px-1.5 py-px text-xs font-normal text-ink-3">
+            bot
+          </span>
         ) : null}
       </a>
       <span aria-hidden className="hidden h-2 rounded-full bg-grid sm:block">
         <span
-          className="block h-full rounded-full"
-          style={{ width: `${barFraction * 100}%`, background: color }}
+          className={`block h-full rounded-full ${barClass}`}
+          style={{ width: `${barFraction * 100}%` }}
         />
       </span>
-      <span className="text-right text-sm text-ink">
-        <span className="font-mono tabular-nums">{formatCount(contributor.count)}</span>
-        <span className="ml-2 inline-block w-12 font-mono text-xs text-ink-3 tabular-nums">
-          {(share * 100).toFixed(1)}%
-        </span>
-      </span>
+      <span className="text-right text-sm text-ink">{formatCount(contributor.count)}</span>
+      <span className="text-right text-xs text-ink-3">{(share * 100).toFixed(1)}%</span>
     </li>
   );
 }

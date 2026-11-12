@@ -2,7 +2,7 @@ import "server-only";
 
 import { toIsoDate } from "@/lib/dates";
 import { MINUTE_MS, cached } from "@/lib/memory-cache";
-import type { MetricKey, RangeKey } from "@/lib/ranges";
+import type { MetricKey, TimeView } from "@/lib/ranges";
 import { type Target, targetLabel } from "@/lib/target";
 import { tokenFingerprint } from "../api/token";
 import { getPrSeries } from "../pr-series";
@@ -24,10 +24,10 @@ export type Leaderboard = {
 async function buildLeaderboard(
   target: Target,
   metric: MetricKey,
-  range: RangeKey,
+  view: TimeView,
   today: Date,
 ): Promise<Leaderboard> {
-  const series = await getPrSeries(target, metric, range, today);
+  const series = await getPrSeries(target, metric, view, today);
   const activeBuckets = series.buckets.filter((bucket) => bucket.count > 0);
   const { mode } = planLeaderboard(series.buckets.map((bucket) => bucket.count));
   const reader = new PrPageReader();
@@ -43,7 +43,7 @@ async function buildLeaderboard(
 export function getLeaderboard(
   target: Target,
   metric: MetricKey,
-  range: RangeKey,
+  view: TimeView,
   today: Date,
 ): Promise<Leaderboard> {
   const key = [
@@ -51,8 +51,9 @@ export function getLeaderboard(
     tokenFingerprint(),
     targetLabel(target).toLowerCase(),
     metric,
-    range,
+    view.range,
+    view.granularity,
     toIsoDate(today),
   ].join(":");
-  return cached(key, 10 * MINUTE_MS, () => buildLeaderboard(target, metric, range, today));
+  return cached(key, 10 * MINUTE_MS, () => buildLeaderboard(target, metric, view, today));
 }

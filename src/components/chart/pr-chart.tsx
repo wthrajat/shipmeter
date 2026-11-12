@@ -5,7 +5,7 @@ import { type KeyboardEvent, type PointerEvent, useState } from "react";
 import type { CountedBucket } from "@/lib/github/pr-series";
 import { GRANULARITY_NOUN, formatBucket, formatCount } from "@/lib/format";
 import { METRIC_LABEL, type Granularity, type MetricKey } from "@/lib/ranges";
-import { CHART_MARGIN, buildBands, buildYAxis } from "./chart-geometry";
+import { buildBands, buildYAxis, chartMargin } from "./chart-geometry";
 import { ChartSvg } from "./chart-svg";
 import { ChartTooltip } from "./chart-tooltip";
 import { useElementWidth } from "./use-element-width";
@@ -40,15 +40,16 @@ export function PrChart({ buckets, granularity, metric, height, description }: P
   const [containerRef, width] = useElementWidth<HTMLDivElement>();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
-  const plotWidth = width - CHART_MARGIN.left - CHART_MARGIN.right;
-  const plotHeight = height - CHART_MARGIN.top - CHART_MARGIN.bottom;
+  const margin = chartMargin(false);
+  const plotWidth = width - margin.left - margin.right;
+  const plotHeight = height - margin.top - margin.bottom;
   const { bandWidth, centerOf } = buildBands(buckets.length, plotWidth);
   const maxCount = Math.max(0, ...buckets.map((bucket) => bucket.count));
   const yScale = buildYAxis(maxCount, plotHeight).scale;
 
   function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
     const bounds = event.currentTarget.getBoundingClientRect();
-    const plotX = event.clientX - bounds.left - CHART_MARGIN.left;
+    const plotX = event.clientX - bounds.left - margin.left;
     const index = Math.floor(plotX / bandWidth);
     setActiveIndex(index >= 0 && index < buckets.length ? index : null);
   }
@@ -91,8 +92,9 @@ export function PrChart({ buckets, granularity, metric, height, description }: P
           bucket={active}
           granularity={granularity}
           metric={metric}
-          left={CHART_MARGIN.left + centerOf(activeIndex)}
-          top={CHART_MARGIN.top + yScale(active.count)}
+          barCenter={margin.left + centerOf(activeIndex)}
+          bandWidth={bandWidth}
+          barTop={margin.top + yScale(active.count)}
           containerWidth={width}
         />
       ) : null}

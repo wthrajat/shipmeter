@@ -4,7 +4,7 @@ import { utcToday } from "@/lib/dates";
 import { getLeaderboard } from "@/lib/github/leaderboard/get-leaderboard";
 import { serializeGithubError } from "@/lib/github/api/errors";
 import { resolveTarget } from "@/lib/github/resolve-target";
-import { parseMetric, parseRange } from "@/lib/ranges";
+import { parseMetric, parseTimeView } from "@/lib/ranges";
 import { parseTarget } from "@/lib/target";
 
 const STATUS_BY_CODE = {
@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
   }
 
   const metric = parseMetric(params.get("metric") ?? undefined);
-  const range = parseRange(params.get("range") ?? undefined);
+  const view = parseTimeView(params.get("range") ?? undefined, params.get("by") ?? undefined);
 
   try {
     // Search only accepts current names, so follow renames and transfers first.
@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
       };
       return Response.json({ error }, { status: 404 });
     }
-    const leaderboard = await getLeaderboard(resolved.target, metric, range, utcToday());
+    const leaderboard = await getLeaderboard(resolved.target, metric, view, utcToday());
     return Response.json({ leaderboard });
   } catch (caught) {
     const error = serializeGithubError(caught);

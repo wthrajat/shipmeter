@@ -1,8 +1,10 @@
+import { GRANULARITY_ADJECTIVE } from "@/lib/format";
+
 import type { ReportData } from "./report-types";
 
 export function exportFileName({ resolved, series }: ReportData): string {
   const slug = resolved.label.replace(/[^\w.-]+/g, "-");
-  return `manifest-${slug}-${series.metric}-${series.range}-${series.generatedOn}.png`;
+  return `shipmeter-${slug}-${series.metric}-${series.range}-${GRANULARITY_ADJECTIVE[series.granularity]}-${series.generatedOn}.png`;
 }
 
 export function downloadBlob(blob: Blob, fileName: string): void {
